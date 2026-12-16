@@ -127,19 +127,24 @@
   /* touch controls (sized to the real screen, not the scaled game) */
   #touch { position: fixed; inset: 0; display: none; z-index: 5; touch-action: none; }
   #touch.on { display: block; }
-  #dpad { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 3.5vmin); bottom: calc(env(safe-area-inset-bottom, 0px) + 4vmin);
-    width: 36vmin; height: 36vmin; border-radius: 50%; background: rgba(255,255,255,.16); border: 3px solid rgba(255,255,255,.5); }
-  #dpad .d { position: absolute; width: 34%; height: 34%; display: flex; align-items: center; justify-content: center; color: #fff;
-    font: 900 6vmin var(--font); border-radius: 30%; text-shadow: 0 2px 3px rgba(0,0,0,.35); }
-  #dpad .d.on { background: rgba(255,255,255,.5); }
-  #dpad .l { left: 3%; top: 33%; } #dpad .r { right: 3%; top: 33%; }
-  #dpad .u { top: 3%; left: 33%; font-size: 5vmin; } #dpad .dn { bottom: 3%; left: 33%; font-size: 5vmin; }
+  /* joystick: left/right only. It follows your thumb (lands wherever you touch the left side) and slides back home on release. */
+  #joy { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 4vmin); bottom: calc(env(safe-area-inset-bottom, 0px) + 9vmin);
+    width: 40vmin; height: 18vmin; margin: 0; border-radius: 9vmin; background: rgba(255,255,255,.16); border: 3px solid rgba(255,255,255,.5); }
+  #joy.drag { transition: none; }
+  #joy .ar { position: absolute; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,.75); font: 900 4.5vmin var(--font);
+    text-shadow: 0 2px 3px rgba(0,0,0,.35); transition: color .05s; }
+  #joy .ar.l { left: 3vmin; } #joy .ar.r { right: 3vmin; }
+  #joy .ar.on { color: #fff; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 15vmin; height: 15vmin; margin: -7.5vmin 0 0 -7.5vmin; border-radius: 50%;
+    background: rgba(255,255,255,.78); border: 3px solid rgba(255,255,255,.95); box-shadow: 0 3px 8px rgba(0,0,0,.3); transition: transform .12s ease; }
+  #joy.drag #knob { transition: none; }
   .tb { position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font: 900 3.4vmin var(--font);
     border: 3px solid rgba(255,255,255,.65); text-shadow: 0 2px 3px rgba(0,0,0,.45); transition: transform .05s; }
   .tb.on { transform: scale(.92); filter: brightness(1.35); }
-  #tb-jump { right: calc(env(safe-area-inset-right, 0px) + 4vmin); bottom: calc(env(safe-area-inset-bottom, 0px) + 5vmin); width: 23vmin; height: 23vmin; background: rgba(60, 200, 90, .55); font-size: 4.4vmin; }
-  #tb-spike { right: calc(env(safe-area-inset-right, 0px) + 29vmin); bottom: calc(env(safe-area-inset-bottom, 0px) + 3vmin); width: 17vmin; height: 17vmin; background: rgba(255, 110, 60, .55); }
-  #tb-dash { right: calc(env(safe-area-inset-right, 0px) + 7vmin); bottom: calc(env(safe-area-inset-bottom, 0px) + 31vmin); width: 17vmin; height: 17vmin; background: rgba(70, 140, 255, .55); }
+  #tb-jump { right: calc(env(safe-area-inset-right, 0px) + 4vmin); bottom: calc(env(safe-area-inset-bottom, 0px) + 5vmin); width: 24vmin; height: 24vmin; background: rgba(60, 200, 90, .55); font-size: 4.6vmin; }
+  #tb-rotL, #tb-rotR { width: 17vmin; height: 17vmin; background: rgba(70, 140, 255, .55); font-size: 8vmin; }
+  #tb-rotL { right: calc(env(safe-area-inset-right, 0px) + 31vmin); bottom: calc(env(safe-area-inset-bottom, 0px) + 23vmin); }
+  #tb-rotR { right: calc(env(safe-area-inset-right, 0px) + 31vmin); bottom: calc(env(safe-area-inset-bottom, 0px) + 3vmin); }
 
   #pausebtn { position: fixed; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 10px);
     width: 44px; height: 44px; border-radius: 50%; background: rgba(10, 30, 50, .35); border: 2px solid rgba(255,255,255,.6); color: #fff;
@@ -165,9 +170,9 @@
 <div id="stage"><canvas id="c" width="1280" height="720"></canvas><div id="ui"></div></div>
 
 <div id="touch" aria-hidden="true">
-  <div id="dpad"><div class="d u">↺</div><div class="d l">◀</div><div class="d r">▶</div><div class="d dn">↻</div></div>
-  <div class="tb" id="tb-spike" data-k="spike">SPIKE</div>
-  <div class="tb" id="tb-dash" data-k="dash">DASH</div>
+  <div id="joy"><div class="ar l">◀</div><div class="ar r">▶</div><div id="knob"></div></div>
+  <div class="tb" id="tb-rotL" data-k="rotL" aria-label="Rotate left">↺</div>
+  <div class="tb" id="tb-rotR" data-k="rotR" aria-label="Rotate right">↻</div>
   <div class="tb" id="tb-jump" data-k="jump">JUMP</div>
 </div>
 <div id="pausebtn" role="button" aria-label="Pause"><i></i><i></i></div>

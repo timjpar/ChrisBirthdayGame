@@ -331,7 +331,7 @@ const SCREENS = {
         h('tr', null, h('td', null, 'P1 KEYS'), h('td', null, '← →'), h('td', null, '↑ ↓'), h('td', null, 'SPACE'), h('td', null, 'W'), h('td', null, 'S')),
         h('tr', null, h('td', null, 'P2 KEYS'), h('td', null, 'J L'), h('td', null, 'I K'), h('td', null, 'H'), h('td', null, 'U'), h('td', null, 'O')),
         h('tr', null, h('td', null, 'GAMEPAD'), h('td', null, 'stick / d-pad'), h('td', null, 'up/down · L R'), h('td', null, 'A'), h('td', null, 'X'), h('td', null, 'B / Y')),
-        h('tr', null, h('td', null, 'TOUCH'), h('td', null, '◀ ▶'), h('td', null, '↺ ↻'), h('td', null, 'JUMP'), h('td', null, 'SPIKE'), h('td', null, 'DASH'))),
+        h('tr', null, h('td', null, 'TOUCH'), h('td', null, 'joystick'), h('td', null, '↺ ↻'), h('td', null, 'JUMP'), h('td', null, '—'), h('td', null, '—'))),
       h('p', { class: 'dim' }, 'ESC or the pause button pauses  ·  M mutes  ·  Online, every control on your device moves your crab')),
     btn('BACK', () => UI.show('main'), { def: true }),
   ) },
@@ -367,7 +367,8 @@ const SCREENS = {
 };
 
 /* ---------------- Touch controls ---------------- */
-const touchEl = document.getElementById('touch'), dpadEl = document.getElementById('dpad'), pauseBtn = document.getElementById('pausebtn');
+const touchEl = document.getElementById('touch'), joyEl = document.getElementById('joy'), knobEl = document.getElementById('knob'), pauseBtn = document.getElementById('pausebtn');
+const joyArL = joyEl.querySelector('.ar.l'), joyArR = joyEl.querySelector('.ar.r');
 const tbtns = [...touchEl.querySelectorAll('.tb')].map(el => [el.dataset.k, el]);
 const ptrs = new Map();
 let touchMode = isTouch, touchShown = false, pauseShown = false;
@@ -385,7 +386,6 @@ function syncTouchVisibility() {
   const pb = !UI.cur && !!crabs.length && (state === 'play' || state === 'point');
   if (pb !== pauseShown) { pauseShown = pb; pauseBtn.classList.toggle('on', pb); }
 }
-function dpadGeo() { const r = dpadEl.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, R: r.width / 2 }; }
 function nearestBtn(x, y) {
   let best = null, bd = 1e9;
   for (const [k, el] of tbtns) {
@@ -394,37 +394,57 @@ function nearestBtn(x, y) {
   }
   return bd < 1.7 ? best : null;
 }
+// The joystick only goes left and right: up/down finger movement is ignored.
+function joyReach() { return joyEl.offsetWidth / 2 - knobEl.offsetWidth / 2; }
 function syncTouch() {
   for (const k in touchIn) touchIn[k] = 0;
-  const g = dpadGeo();
+  let joy = null;
   for (const p of ptrs.values()) {
-    if (p.ctl === 'dpad') {
-      const dx = (p.x - g.x) / g.R, dy = (p.y - g.y) / g.R;
-      if (dx > 0.3) touchIn.right = 1; else if (dx < -0.3) touchIn.left = 1;
-      if (dy < -0.45) touchIn.rotL = 1; else if (dy > 0.45) touchIn.rotR = 1;
-    } else if (p.ctl) touchIn[p.ctl] = 1;
+    if (p.ctl === 'joy') joy = p;
+    else if (p.ctl) touchIn[p.ctl] = 1;
   }
-  dpadEl.querySelector('.l').classList.toggle('on', !!touchIn.left);
-  dpadEl.querySelector('.r').classList.toggle('on', !!touchIn.right);
-  dpadEl.querySelector('.u').classList.toggle('on', !!touchIn.rotL);
-  dpadEl.querySelector('.dn').classList.toggle('on', !!touchIn.rotR);
+  let kx = 0;
+  if (joy) {
+    const R = joyReach();
+    kx = Math.max(-R, Math.min(R, joy.x - joy.ox));
+    if (kx > R * 0.25) touchIn.right = 1; else if (kx < -R * 0.25) touchIn.left = 1;
+  }
+  joyEl.classList.toggle('drag', !!joy);
+  knobEl.style.transform = 'translateX(' + kx + 'px)';
+  joyArL.classList.toggle('on', !!touchIn.left);
+  joyArR.classList.toggle('on', !!touchIn.right);
   for (const [k, el] of tbtns) el.classList.toggle('on', !!touchIn[k]);
 }
+function homeJoy() { joyEl.style.transform = ''; }
 touchEl.addEventListener('pointerdown', e => {
   e.preventDefault(); audio();
   try { touchEl.setPointerCapture(e.pointerId); } catch (err) {}
-  const ctl = e.clientX < innerWidth * 0.45 ? 'dpad' : nearestBtn(e.clientX, e.clientY);
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, ctl });
-  if (ctl && ctl !== 'dpad' && navigator.vibrate) try { navigator.vibrate(8); } catch (err) {}
+  let ctl = e.clientX < innerWidth * 0.45 ? 'joy' : nearestBtn(e.clientX, e.clientY);
+  if (ctl === 'joy' && [...ptrs.values()].some(p => p.ctl === 'joy')) ctl = null;   // one thumb on the stick at a time
+  const p = { x: e.clientX, y: e.clientY, ox: e.clientX, ctl };
+  if (ctl === 'joy') {
+    // move the stick under the thumb so it starts centred where you touched
+    const r = joyEl.getBoundingClientRect(), cx = r.left + r.width / 2 - (parseFloat(joyEl.dataset.dx) || 0), cy = r.top + r.height / 2 - (parseFloat(joyEl.dataset.dy) || 0);
+    const dx = e.clientX - cx, dy = e.clientY - cy;
+    joyEl.dataset.dx = dx; joyEl.dataset.dy = dy;
+    joyEl.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  }
+  ptrs.set(e.pointerId, p);
+  if (ctl && ctl !== 'joy' && navigator.vibrate) try { navigator.vibrate(8); } catch (err) {}
   syncTouch();
 });
 touchEl.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId); if (!p) return;
   p.x = e.clientX; p.y = e.clientY;
-  if (p.ctl !== 'dpad') p.ctl = nearestBtn(p.x, p.y);
+  if (p.ctl !== 'joy') p.ctl = nearestBtn(p.x, p.y);
   syncTouch();
 });
-const ptrUp = e => { if (ptrs.delete(e.pointerId)) syncTouch(); };
+const ptrUp = e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  ptrs.delete(e.pointerId);
+  if (p.ctl === 'joy') { joyEl.dataset.dx = 0; joyEl.dataset.dy = 0; homeJoy(); }
+  syncTouch();
+};
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => touchEl.addEventListener(ev, ptrUp));
 touchEl.addEventListener('contextmenu', e => e.preventDefault());
 pauseBtn.addEventListener('click', () => { if (!UI.cur && crabs.length) openPause(); });
