@@ -225,8 +225,8 @@ const dot = i => h('span', { class: 'dot', style: `background:${COLORS[i].body};
 function footer() {
   if (isTouch) return h('div', { class: 'foot' }, h('div', null, 'Tap a mode to play  ·  PLAY ONLINE to play friends on their own phones'), h('div', { class: 'dim' }, 'Turn your sound on for the full beach experience'));
   return h('div', { class: 'foot' },
-    h('div', { class: 'p1' }, 'P1:  ← / → move   ↑ / ↓ rotate   SPACE jump   W spike   S dash'),
-    h('div', { class: 'p2' }, 'P2:  J / L move   I / K rotate   H jump   U spike   O dash      (gamepads & arcade sticks work too)'),
+    h('div', { class: 'p1' }, 'P1:  ← / → move   ↑ / ↓ rotate   SPACE jump'),
+    h('div', { class: 'p2' }, 'P2:  J / L move   I / K rotate   H jump      (gamepads & arcade sticks work too)'),
     h('div', { class: 'dim' }, 'ENTER select  ·  ESC pause  ·  M mute  ·  double-click for fullscreen'));
 }
 const SCREENS = {
@@ -325,13 +325,13 @@ const SCREENS = {
   controls: { back: () => UI.show('main'), render: () => h('div', { class: 'panel wide' },
     h('div', { class: 'heading' }, 'HOW TO PLAY'),
     h('div', { class: 'help' },
-      h('p', null, 'Keep the ball off your sand! Bounce it off your shell — tilt your shell to aim. Jump and SPIKE to smash it, DASH to reach far balls.'),
+      h('p', null, 'Keep the ball off your sand! Bounce it off your shell — tilt your shell to aim. Move, tilt and jump — that’s all you need.'),
       h('table', null,
-        h('tr', null, h('th'), h('th', null, 'MOVE'), h('th', null, 'ROTATE'), h('th', null, 'JUMP'), h('th', null, 'SPIKE'), h('th', null, 'DASH')),
-        h('tr', null, h('td', null, 'P1 KEYS'), h('td', null, '← →'), h('td', null, '↑ ↓'), h('td', null, 'SPACE'), h('td', null, 'W'), h('td', null, 'S')),
-        h('tr', null, h('td', null, 'P2 KEYS'), h('td', null, 'J L'), h('td', null, 'I K'), h('td', null, 'H'), h('td', null, 'U'), h('td', null, 'O')),
-        h('tr', null, h('td', null, 'GAMEPAD'), h('td', null, 'stick / d-pad'), h('td', null, 'up/down · L R'), h('td', null, 'A'), h('td', null, 'X'), h('td', null, 'B / Y')),
-        h('tr', null, h('td', null, 'TOUCH'), h('td', null, 'joystick'), h('td', null, '↺ ↻'), h('td', null, 'JUMP'), h('td', null, '—'), h('td', null, '—'))),
+        h('tr', null, h('th'), h('th', null, 'MOVE'), h('th', null, 'ROTATE'), h('th', null, 'JUMP')),
+        h('tr', null, h('td', null, 'P1 KEYS'), h('td', null, '← →'), h('td', null, '↑ ↓'), h('td', null, 'SPACE')),
+        h('tr', null, h('td', null, 'P2 KEYS'), h('td', null, 'J L'), h('td', null, 'I K'), h('td', null, 'H')),
+        h('tr', null, h('td', null, 'GAMEPAD'), h('td', null, 'stick / d-pad'), h('td', null, 'up/down · L R'), h('td', null, 'A')),
+        h('tr', null, h('td', null, 'TOUCH'), h('td', null, 'joystick'), h('td', null, '↺ ↻'), h('td', null, 'JUMP'))),
       h('p', { class: 'dim' }, 'ESC or the pause button pauses  ·  M mutes  ·  Online, every control on your device moves your crab')),
     btn('BACK', () => UI.show('main'), { def: true }),
   ) },

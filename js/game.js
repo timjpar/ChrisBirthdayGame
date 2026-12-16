@@ -102,9 +102,9 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const KEYMAP = [
   { left:['ArrowLeft'], right:['ArrowRight'], jump:['Space'],
-    rotL:['ArrowUp'], rotR:['ArrowDown'], spike:['KeyW'], dash:['KeyS'] },
+    rotL:['ArrowUp'], rotR:['ArrowDown'] },
   { left:['KeyJ'], right:['KeyL'], jump:['KeyH'],
-    rotL:['KeyI'], rotR:['KeyK'], spike:['KeyU'], dash:['KeyO'] },
+    rotL:['KeyI'], rotR:['KeyK'] },
 ];
 function getPads() {
   try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); } catch (e) { return []; }
@@ -118,8 +118,6 @@ function padState(p) {
   o.jump = b(0);                       // button 1 = jump
   o.rotL = o.up || b(4);               // stick up / left shoulder = rotate one way
   o.rotR = o.down || b(5);             // stick down / right shoulder = rotate the other way
-  o.spike = b(2);
-  o.dash = b(1) || b(3);
   o.a = b(0) || b(2); o.back = b(1); o.start = b(9); o.select = b(8);
   return o;
 }
@@ -453,10 +451,8 @@ function cpuInput(c) {
     if (c.onGround && Math.abs(bdx) < 80 && bdy > 80 && bdy < 250 && b.vy > -4 && Math.random() < react) o.jump = 1;
     if (!c.onGround) {
       o.jump = 1;
-      if (Math.abs(bdx) < 90 && bdy > 10 && bdy < 120 && bx < cx + 30 && cx < NET_X + 330 && Math.random() < react * 0.5) o.spike = 1;
     }
   }
-  if (mine && !b.frozen && Math.abs(dx) > 180 && b.vy > 0 && GROUND - b.y < 220 && Math.random() < react * 0.4) o.dash = 1;
   return o;
 }
 function slotInput(i) {
