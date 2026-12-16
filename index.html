@@ -54,6 +54,12 @@
   .btn.slotopt .val { flex: 1; }
   .btn.compact { height: 40px; font-size: 19px; }
   .row { display: flex; gap: 12px; width: 420px; }
+  .btn.keybtn { justify-content: stretch; padding: 0 22px; }
+  .krow { display: flex; width: 100%; justify-content: space-between; align-items: center; }
+  .kkey { min-width: 110px; text-align: center; padding: 1px 10px; border-radius: 10px; background: rgba(31,74,102,.12); }
+  .btn.sel .kkey { background: rgba(0,0,0,.18); }
+  .kkey.wait { background: #ffe14d; color: #6a4a00; text-shadow: none; animation: blink .8s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .55; } }
   .row > .btn { flex: 1; width: auto; min-width: 0; }
   .row > .field { flex: 1.7; width: auto; }
 

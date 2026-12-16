@@ -129,17 +129,16 @@ const UI = {
 };
 
 /* ---------------- Local games ---------------- */
-const DEV_IDS = ['cpu', 'kb0', 'kb1', 'pad0', 'pad1', 'pad2', 'pad3'].concat(isTouch ? ['touch'] : []);
+const DEV_IDS = ['cpu', 'kb0', 'kb1', 'kb2', 'kb3', 'pad0', 'pad1', 'pad2', 'pad3'].concat(isTouch ? ['touch'] : []);
 function devLabel(id) {
   if (id === 'cpu') return 'CPU';
-  if (id === 'kb0') return 'KEYS ← →';
-  if (id === 'kb1') return 'KEYS J L';
+  if (id.startsWith('kb')) { const m = KEYMAP[+id.slice(2)]; return 'KEYS ' + keyName(m.left, true) + ' ' + keyName(m.right, true); }
   if (id === 'touch') return 'TOUCH';
   const n = +id.slice(3);
   return 'GAMEPAD ' + (n + 1) + (getPads()[n] ? ' ✓' : '');
 }
 function devFor(id, slot) {
-  const d = id === 'kb0' ? { maps: [0] } : id === 'kb1' ? { maps: [1] } : id.startsWith('pad') ? { pads: [+id.slice(3)] } : {};
+  const d = id.startsWith('kb') ? { maps: [+id.slice(2)] } : id.startsWith('pad') ? { pads: [+id.slice(3)] } : {};
   if (id === 'touch' || (slot === 0 && isTouch)) d.touch = true;
   return d;
 }
@@ -147,7 +146,7 @@ let local4 = null;
 function local4Defaults() {
   const pads = getPads().length;
   if (isTouch && !pads) return ['touch', 'cpu', 'cpu', 'cpu'];
-  return ['kb0', 'kb1', pads >= 1 ? 'pad0' : 'cpu', pads >= 2 ? 'pad1' : 'cpu'];
+  return ['kb0', 'kb1', pads >= 1 ? 'pad0' : 'kb2', pads >= 2 ? 'pad1' : 'kb3'];   // 4 people on one keyboard unless gamepads are plugged in
 }
 function startLocal(kind) {
   netLeave();
@@ -221,13 +220,18 @@ function doJoin() {
 }
 
 /* ---------------- Screens ---------------- */
+const keyLine = p => { const m = KEYMAP[p], n = c => keyName(c);
+  return `P${p + 1}:  ${n(m.left)} / ${n(m.right)} move   ${n(m.rotL)} / ${n(m.rotR)} rotate   ${n(m.jump)} jump`; };
+const KEY_LABELS = { left: 'MOVE LEFT', right: 'MOVE RIGHT', rotL: 'ROTATE ↺', rotR: 'ROTATE ↻', jump: 'JUMP' };
+let keyP = 0, capture = null, keysBack = 'settings';
+function openKeys(from, p) { keysBack = from; if (p != null) keyP = p; UI.show('keys'); }
 const dot = i => h('span', { class: 'dot', style: `background:${COLORS[i].body};border-color:${COLORS[i].dark}` });
 function footer() {
   if (isTouch) return h('div', { class: 'foot' }, h('div', null, 'Tap a mode to play  ·  PLAY ONLINE to play friends on their own phones'), h('div', { class: 'dim' }, 'Turn your sound on for the full beach experience'));
   return h('div', { class: 'foot' },
-    h('div', { class: 'p1' }, 'P1:  ← / → move   ↑ / ↓ rotate   SPACE jump'),
-    h('div', { class: 'p2' }, 'P2:  J / L move   I / K rotate   H jump      (gamepads & arcade sticks work too)'),
-    h('div', { class: 'dim' }, 'ENTER select  ·  ESC pause  ·  M mute  ·  double-click for fullscreen'));
+    h('div', { class: 'p1' }, keyLine(0)),
+    h('div', { class: 'p2' }, keyLine(1) + '      (gamepads & arcade sticks work too)'),
+    h('div', { class: 'dim' }, 'ENTER select  ·  ESC pause  ·  M mute  ·  change keys in SETTINGS → SET KEYS'));
 }
 const SCREENS = {
   main: { big: true, render: () => [
@@ -252,9 +256,11 @@ const SCREENS = {
       h('div', { class: 'grid2' },
         h('div', { class: 'th' }, dot(0), 'LEFT TEAM'), h('div', { class: 'th' }, dot(1), 'RIGHT TEAM'),
         cell(0), cell(1), cell(2), cell(3)),
-      h('div', { class: 'note' }, (pads ? `${pads} gamepad${pads > 1 ? 's' : ''} connected` : 'No gamepads yet — plug one in and press a button') + '  ·  ◀ ▶ to choose who plays each crab'),
-      opt('POINTS TO WIN', () => winScore, changePoints),
-      h('div', { class: 'row' }, btn('START', () => startLocal('4p'), { row: 1, cls: 'go', def: true }), btn('BACK', () => UI.show('main'), { row: 1 })));
+      h('div', { class: 'note' }, '◀ ▶ to choose who plays each crab  ·  4 people can share one keyboard  ·  ' +
+        (pads ? `${pads} gamepad${pads > 1 ? 's' : ''} connected` : 'gamepads work too')),
+      opt('POINTS TO WIN', () => winScore, changePoints, { cls: 'compact' }),
+      h('div', { class: 'row' }, btn('START', () => startLocal('4p'), { row: 1, cls: 'go', def: true }), btn('SET KEYS', () => openKeys('local4'), { row: 1 })),
+      btn('BACK', () => UI.show('main'), { cls: 'compact' }));
   } },
 
   online: { back: () => UI.show('main'), render: () => h('div', { class: 'panel' },
@@ -318,9 +324,24 @@ const SCREENS = {
     opt('LOOK', () => SKINS[skin].name, d => setSkin((skin + d + SKINS.length) % SKINS.length)),
     opt('SOUND', () => muted ? 'OFF' : 'ON', () => setMuted(!muted)),
     canFullscreen && btn('FULLSCREEN', toggleFullscreen),
-    btn('CONTROLS', () => UI.show('controls')),
+    h('div', { class: 'row' }, btn('SET KEYS', () => openKeys('settings'), { row: 1 }), btn('HOW TO PLAY', () => UI.show('controls'), { row: 1 })),
     btn('BACK', () => UI.show('main')),
   ) },
+
+  keys: { back: () => { capture = null; UI.show(keysBack); }, render: () => {
+    const m = KEYMAP[keyP];
+    return h('div', { class: 'panel' },
+      h('div', { class: 'heading' }, 'SET KEYS'),
+      opt('PLAYER', () => 'P' + (keyP + 1), d => { capture = null; keyP = (keyP + d + 4) % 4; }, { cls: 'compact', dot: keyP, key: 'player' }),
+      KEY_ACTS.map((a, i) => {
+        const waiting = capture && capture.p === keyP && capture.a === a;
+        return btn(h('span', { class: 'krow' }, h('span', { class: 'kact' }, KEY_LABELS[a]), h('span', { class: 'kkey' + (waiting ? ' wait' : '') }, waiting ? 'PRESS A KEY…' : keyName(m[a]))),
+          () => { capture = { p: keyP, a }; UI.render(true); }, { cls: 'compact keybtn', key: 'k' + a, def: i === 0 && !capture });
+      }),
+      h('div', { class: 'note' }, 'Pick a row, then press the new key  ·  ESC cancels  ·  P and M are kept for pause and mute'),
+      h('div', { class: 'row' }, btn('RESET P' + (keyP + 1), () => { capture = null; resetKeys(keyP); toast(`P${keyP + 1} keys are back to normal`); UI.render(true); }, { row: 1 }),
+        btn('DONE', () => { capture = null; UI.show(keysBack); }, { row: 1, cls: 'go' })));
+  } },
 
   controls: { back: () => UI.show('main'), render: () => h('div', { class: 'panel wide' },
     h('div', { class: 'heading' }, 'HOW TO PLAY'),
@@ -328,12 +349,12 @@ const SCREENS = {
       h('p', null, 'Keep the ball off your sand! Bounce it off your shell — tilt your shell to aim. Move, tilt and jump — that’s all you need.'),
       h('table', null,
         h('tr', null, h('th'), h('th', null, 'MOVE'), h('th', null, 'ROTATE'), h('th', null, 'JUMP')),
-        h('tr', null, h('td', null, 'P1 KEYS'), h('td', null, '← →'), h('td', null, '↑ ↓'), h('td', null, 'SPACE')),
-        h('tr', null, h('td', null, 'P2 KEYS'), h('td', null, 'J L'), h('td', null, 'I K'), h('td', null, 'H')),
+        [0, 1, 2, 3].map(p => { const m = KEYMAP[p];
+          return h('tr', null, h('td', null, `P${p + 1} KEYS`), h('td', null, keyName(m.left) + '  ' + keyName(m.right)), h('td', null, keyName(m.rotL) + '  ' + keyName(m.rotR)), h('td', null, keyName(m.jump))); }),
         h('tr', null, h('td', null, 'GAMEPAD'), h('td', null, 'stick / d-pad'), h('td', null, 'up/down · L R'), h('td', null, 'A')),
         h('tr', null, h('td', null, 'TOUCH'), h('td', null, 'joystick'), h('td', null, '↺ ↻'), h('td', null, 'JUMP'))),
       h('p', { class: 'dim' }, 'ESC or the pause button pauses  ·  M mutes  ·  Online, every control on your device moves your crab')),
-    btn('BACK', () => UI.show('main'), { def: true }),
+    h('div', { class: 'row' }, btn('SET KEYS', () => openKeys('controls'), { row: 1 }), btn('BACK', () => UI.show('main'), { row: 1, def: true })),
   ) },
 
   install: { back: () => UI.show('main'), render: () => {
@@ -365,6 +386,19 @@ const SCREENS = {
     h('div', { class: 'msgtext' }, a.text),
     (a.buttons || []).map((b, i) => btn(b.label, b.act, { def: i === 0 }))) },
 };
+
+/* ---------------- Key capture (SET KEYS) ---------------- */
+// Runs before the game's own key handling, so the key you press is only used to set the control.
+addEventListener('keydown', e => {
+  if (!capture) return;
+  if (UI.cur !== 'keys') { capture = null; return; }
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.repeat) return;
+  if (e.code === 'Escape') { capture = null; SFX.menu(); UI.render(true); return; }
+  if (KEY_RESERVED.includes(e.code) || !e.code) { toast(`${keyName(e.code)} can’t be used — pick another key`); return; }
+  setKey(capture.p, capture.a, e.code);
+  capture = null; SFX.point(); UI.render(true);
+}, true);
 
 /* ---------------- Touch controls ---------------- */
 const touchEl = document.getElementById('touch'), joyEl = document.getElementById('joy'), knobEl = document.getElementById('knob'), pauseBtn = document.getElementById('pausebtn');

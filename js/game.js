@@ -93,19 +93,55 @@ addEventListener('keydown', e => {
   if (typing()) return;
   keys[e.code] = true; if (!e.repeat) hit[e.code] = true;
   if (e.code === 'KeyM' && !e.repeat) setMuted(!muted);
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].includes(e.code)) e.preventDefault();
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].includes(e.code) || isBoundKey(e.code)) e.preventDefault();
   if (onKeyboardUsed) onKeyboardUsed();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 ['pointerdown', 'touchend', 'click'].forEach(ev => addEventListener(ev, audio, { passive: true }));
 
-const KEYMAP = [
-  { left:['ArrowLeft'], right:['ArrowRight'], jump:['Space'],
-    rotL:['ArrowUp'], rotR:['ArrowDown'] },
-  { left:['KeyJ'], right:['KeyL'], jump:['KeyH'],
-    rotL:['KeyI'], rotR:['KeyK'] },
+// Four keyboard sets (players 1–4), one key per action. Players can change them on the SET KEYS screen; saved in this browser.
+const KEY_ACTS = ['left', 'right', 'rotL', 'rotR', 'jump'];
+const KEY_DEFAULTS = [
+  { left:'ArrowLeft', right:'ArrowRight', rotL:'ArrowUp', rotR:'ArrowDown', jump:'Space' },
+  { left:'KeyJ',      right:'KeyL',       rotL:'KeyI',    rotR:'KeyK',      jump:'KeyH' },
+  { left:'KeyA',      right:'KeyD',       rotL:'KeyW',    rotR:'KeyS',      jump:'KeyQ' },
+  { left:'Numpad4',   right:'Numpad6',    rotL:'Numpad8', rotR:'Numpad5',   jump:'Numpad0' },
 ];
+// Keys that already mean something else: pause, mute, and keys the browser keeps for itself.
+const KEY_RESERVED = ['Escape', 'KeyP', 'KeyM', 'Tab', 'MetaLeft', 'MetaRight', 'ContextMenu', 'CapsLock'];
+const KEYMAP = KEY_DEFAULTS.map(m => Object.assign({}, m));
+try {
+  const saved = JSON.parse(store.get('crabball.keys') || 'null');
+  if (Array.isArray(saved)) saved.forEach((m, i) => {
+    if (KEYMAP[i] && m) for (const a of KEY_ACTS) if (typeof m[a] === 'string' && m[a] && !KEY_RESERVED.includes(m[a])) KEYMAP[i][a] = m[a];
+  });
+} catch (e) {}
+function saveKeys() { store.set('crabball.keys', JSON.stringify(KEYMAP)); }
+// Put a key on player p's action a. If someone else had that key, they get p's old key instead (a swap), so no key does two things.
+function setKey(p, a, code) {
+  const old = KEYMAP[p][a];
+  for (let q = 0; q < KEYMAP.length; q++) for (const b of KEY_ACTS) if (KEYMAP[q][b] === code && !(q === p && b === a)) KEYMAP[q][b] = old;
+  KEYMAP[p][a] = code; saveKeys();
+}
+function resetKeys(p) {
+  for (const a of KEY_ACTS) setKey(p, a, KEY_DEFAULTS[p][a]);
+}
+const isBoundKey = code => KEYMAP.some(m => KEY_ACTS.some(a => m[a] === code));
+function keyName(code, short) {
+  if (!code) return '—';
+  const arrows = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
+  if (arrows[code]) return arrows[code];
+  const named = { Space: 'SPACE', Enter: 'ENTER', Backspace: 'BKSP', ShiftLeft: 'L SHIFT', ShiftRight: 'R SHIFT', ControlLeft: 'L CTRL', ControlRight: 'R CTRL',
+    AltLeft: 'L ALT', AltRight: 'R ALT', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']',
+    Minus: '-', Equal: '=', Backquote: '`', NumpadEnter: 'NUM ENTER', NumpadAdd: 'NUM +', NumpadSubtract: 'NUM -', NumpadMultiply: 'NUM *', NumpadDivide: 'NUM /',
+    NumpadDecimal: 'NUM .', Delete: 'DEL', Insert: 'INS', Home: 'HOME', End: 'END', PageUp: 'PG UP', PageDown: 'PG DN' };
+  if (named[code]) return short ? named[code].replace('NUM ', 'N') : named[code];
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return (short ? 'N' : 'NUM ') + code.slice(6);
+  return code.toUpperCase();
+}
 function getPads() {
   try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); } catch (e) { return []; }
 }
@@ -127,7 +163,7 @@ const touchIn = { left:0, right:0, jump:0, dash:0, spike:0, rotL:0, rotR:0 };
 function rawInput(dev) {
   const o = { left:0, right:0, jump:0, dash:0, spike:0, rotL:0, rotR:0 };
   if (!dev) return o;
-  if (dev.maps) for (const m of dev.maps) { const KM = KEYMAP[m]; for (const k in KM) if (KM[k].some(K)) o[k] = 1; }
+  if (dev.maps) for (const m of dev.maps) { const KM = KEYMAP[m]; for (const k of KEY_ACTS) if (K(KM[k])) o[k] = 1; }
   if (dev.pads) {
     const pads = getPads();
     const list = dev.pads === 'all' ? pads : dev.pads.map(i => pads[i]).filter(Boolean);
