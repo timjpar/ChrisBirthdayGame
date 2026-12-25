@@ -1,7 +1,7 @@
 {
-  "name": "Crab Ball",
-  "short_name": "Crab Ball",
-  "description": "Beach volleyball with crabs! 1–4 players on one screen, or play friends online with a room code.",
+  "name": "Turtle Ball",
+  "short_name": "Turtle Ball",
+  "description": "Beach volleyball with turtles! 1–4 players on one screen, or play friends online with a room code.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

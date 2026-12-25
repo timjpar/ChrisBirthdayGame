@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Crab Ball</title>
-<meta name="description" content="Beach volleyball with crabs! 1–4 players on one screen, or play friends online with a room code.">
+<title>Turtle Ball</title>
+<meta name="description" content="Beach volleyball with turtles! 1–4 players on one screen, or play friends online with a room code.">
 <meta name="theme-color" content="#36aef0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -12,14 +12,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Crab Ball">
+<meta name="apple-mobile-web-app-title" content="Turtle Ball">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Crab Ball 🦀🏐">
-<meta property="og:description" content="Beach volleyball with crabs! Play 1–4 players, or join friends online with a room code.">
+<meta property="og:title" content="Turtle Ball 🐢🏐">
+<meta property="og:description" content="Beach volleyball with turtles! Play 1–4 players, or join friends online with a room code.">
 <meta property="og:image" content="https://chrisbirthdaygame.vercel.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-  :root { --font: "Arial Rounded MT Bold", "Trebuchet MS", "Arial Black", system-ui, sans-serif; --acc0: #ff5a3c; --acc1: #7a1a10; }
+  :root { --font: "Arial Rounded MT Bold", "Trebuchet MS", "Arial Black", system-ui, sans-serif; --acc0: #3fae4a; --acc1: #1d5e25; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #0b0b14; overflow: hidden; overscroll-behavior: none; }
   body { position: fixed; inset: 0; font-family: var(--font); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -163,6 +163,16 @@
     transition: transform .25s ease; pointer-events: none; max-width: 92vw; text-align: center; }
   #toast.on { transform: translate(-50%, 0); }
 
+  #gate { position: fixed; inset: 0; z-index: 50; background: linear-gradient(#36aef0, #a9e7ff 60%, #f8e7b8 60%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center;
+    color: #fff; font: 900 20px var(--font); text-shadow: 0 2px 0 #1a3a5a; }
+  #gate[hidden] { display: none; }
+  #gate .name { font-size: 40px; }
+  #gate input { width: 200px; height: 56px; border-radius: 28px; border: 4px solid var(--acc1); outline: 0; background: #fff; color: #1f4a66; padding: 0;
+    font: 900 28px var(--font); letter-spacing: 8px; text-align: center; -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+  #gate button { height: 48px; padding: 0 34px; border-radius: 24px; border: 4px solid var(--acc1); background: var(--acc0); color: #fff; font: 900 20px var(--font); cursor: pointer; }
+  #gatemsg { min-height: 1.3em; font-size: 16px; }
+
   #rotate { display: none; position: fixed; inset: 0; z-index: 40; background: linear-gradient(#36aef0, #a9e7ff 60%, #f8e7b8 60%);
     color: #fff; flex-direction: column; align-items: center; justify-content: center; text-align: center; font: 900 24px var(--font); gap: 14px; padding: 30px;
     text-shadow: 0 2px 0 #1a3a5a; }
@@ -184,7 +194,14 @@
 <div id="pausebtn" role="button" aria-label="Pause"><i></i><i></i></div>
 <div id="toast" role="status"></div>
 <div id="rotate"><div class="big">📱</div><div>Turn your phone sideways to play</div><button id="rotok">Play anyway</button></div>
-<noscript><p style="color:#fff;font-family:sans-serif;text-align:center;margin-top:40vh">Crab Ball needs JavaScript turned on.</p></noscript>
+<form id="gate" hidden>
+  <div class="name">🐢 TURTLE BALL</div>
+  <label for="gatecode">Enter the code to play</label>
+  <input id="gatecode" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+  <button>ENTER</button>
+  <div id="gatemsg" role="alert"></div>
+</form>
+<noscript><p style="color:#fff;font-family:sans-serif;text-align:center;margin-top:40vh">Turtle Ball needs JavaScript turned on.</p></noscript>
 
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>

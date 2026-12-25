@@ -1,5 +1,5 @@
 "use strict";
-/* Crab Ball — game core: physics, CPU players, drawing and the main loop.
+/* Turtle Ball — game core: physics, CPU players, drawing and the main loop.
    Menus, touch controls and the install button live in ui.js; online play lives in net.js. */
 
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -197,25 +197,26 @@ function menuInput() {
 }
 
 /* ---------------- Looks ---------------- */
-const SKINS = [
-  { id:'crab', name:'CRAB', title:['#ff9a72', '#d8261c', '#3a1020'], accent:['#ff5a3c', '#7a1a10'], colors:[
-    { body:'#e8402a', dark:'#8f1d14', light:'#ff8b6b', name:'RED' },
-    { body:'#f5b21c', dark:'#9a5a07', light:'#ffe07a', name:'GOLD' },
-    { body:'#ff5f9e', dark:'#9c1f55', light:'#ffb0cf', name:'PINK' },
-    { body:'#3f8fe0', dark:'#1a4a8a', light:'#9fd0ff', name:'BLUE' },
-  ] },
+const SKINS = [   // the first one is the default
   { id:'turtle', name:'TURTLE', title:['#c8f58a', '#2f9a3a', '#0f3a14'], accent:['#3fae4a', '#1d5e25'], colors:[
     { body:'#3fae4a', dark:'#1d5e25', light:'#9be07a', skin:'#b5dc6a', skinDark:'#4e7a22', name:'GREEN' },
     { body:'#2f8fd0', dark:'#16497a', light:'#8fd3ff', skin:'#9fd9a8', skinDark:'#2f6a4a', name:'BLUE' },
     { body:'#9a5ad6', dark:'#4f2580', light:'#d2a8ff', skin:'#c9e09a', skinDark:'#5a6e2a', name:'PURPLE' },
     { body:'#ee8a22', dark:'#8a4a0a', light:'#ffc98a', skin:'#b8e0a0', skinDark:'#4a7030', name:'ORANGE' },
   ] },
+  { id:'crab', name:'CRAB', title:['#ff9a72', '#d8261c', '#3a1020'], accent:['#ff5a3c', '#7a1a10'], colors:[
+    { body:'#e8402a', dark:'#8f1d14', light:'#ff8b6b', name:'RED' },
+    { body:'#f5b21c', dark:'#9a5a07', light:'#ffe07a', name:'GOLD' },
+    { body:'#ff5f9e', dark:'#9c1f55', light:'#ffb0cf', name:'PINK' },
+    { body:'#3f8fe0', dark:'#1a4a8a', light:'#9fd0ff', name:'BLUE' },
+  ] },
 ];
-let skin = Math.max(0, SKINS.findIndex(s => s.id === store.get('crabball.skin')));
+// (new key on purpose: the old 'crabball.skin' was saved on every visit, picked or not, so it would keep everyone on crabs)
+let skin = Math.max(0, SKINS.findIndex(s => s.id === store.get('turtleball.skin')));
 let COLORS = SKINS[skin].colors;
 function setSkin(i) {
   skin = i; COLORS = SKINS[i].colors;
-  store.set('crabball.skin', SKINS[i].id);
+  store.set('turtleball.skin', SKINS[i].id);
   document.title = SKINS[i].name.charAt(0) + SKINS[i].name.slice(1).toLowerCase() + ' Ball';
   const r = document.documentElement.style;
   r.setProperty('--acc0', SKINS[i].accent[0]); r.setProperty('--acc1', SKINS[i].accent[1]);
@@ -417,6 +418,7 @@ function updBall() {
     b.vy += BALL_G / S; b.x += b.vx / S; b.y += b.vy / S;
     if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.9; }
     if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.9; }
+    if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy) * 0.9; }   // the top of the screen is a ceiling
     netBall();
     if (state === 'play') {
       crabs.forEach(crabBall);
@@ -445,6 +447,7 @@ function predictLanding() {                 // where the ball will come down to 
     svy += BALL_G; sx += svx; sy += svy;
     if (sx < b.r) { sx = b.r; svx = -svx * 0.9; }
     if (sx > W - b.r) { sx = W - b.r; svx = -svx * 0.9; }
+    if (sy < b.r) { sy = b.r; svy = Math.abs(svy) * 0.9; }
     if (sy > hitY && svy > 0) break;
   }
   return (predX = sx);
@@ -659,11 +662,6 @@ function drawBall(b) {
   const h = Math.max(0, GROUND - b.y);
   const s = Math.max(0.25, 1 - h / 600);
   ctx.fillStyle = `rgba(0,0,0,${0.22 * s})`; ell(b.x, GROUND + 3, 22 * s, 6 * s); ctx.fill();
-  if (b.y < -b.r) { // off-screen marker
-    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#223'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(b.x, 6); ctx.lineTo(b.x - 12, 26); ctx.lineTo(b.x + 12, 26); ctx.closePath(); ctx.fill(); ctx.stroke();
-    return;
-  }
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
   ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill();
   ctx.save(); ctx.clip();
