@@ -1,5 +1,5 @@
 "use strict";
-/* Crab Ball — menus, online lobby, touch controls and the "get the app" button. Boots the game at the bottom. */
+/* Turtle Ball — menus, online lobby, touch controls and the "get the app" button. Boots the game at the bottom. */
 
 const uiRoot = document.getElementById('ui');
 const isTouch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
@@ -168,12 +168,12 @@ function resume() { paused = false; UI.show(null); }
 
 /* ---------------- Install ("get the app") ---------------- */
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
-addEventListener('appinstalled', () => { installEvt = null; toast('Installed! Crab Ball is on your home screen / app list.'); });
+addEventListener('appinstalled', () => { installEvt = null; toast('Installed! Turtle Ball is on your home screen / app list.'); });
 function getApp() {
   if (installEvt) {
     const ev = installEvt; installEvt = null;
     ev.prompt();
-    if (ev.userChoice) ev.userChoice.then(r => { if (r.outcome === 'accepted') toast('Installing Crab Ball…'); }).catch(() => {});
+    if (ev.userChoice) ev.userChoice.then(r => { if (r.outcome === 'accepted') toast('Installing Turtle Ball…'); }).catch(() => {});
     return;
   }
   UI.show('install');
@@ -184,12 +184,12 @@ function installHelp() {
   const android = /Android/.test(ua);
   const firefox = /Firefox|FxiOS/.test(ua);
   const safariMac = /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox|OPR/.test(ua);
-  if (iOS) return ['ON IPHONE / IPAD', ['Tap the Share button  (square with an arrow ↑)', 'Scroll down and tap “Add to Home Screen”', 'Tap Add — Crab Ball is now an app on your home screen']];
+  if (iOS) return ['ON IPHONE / IPAD', ['Tap the Share button  (square with an arrow ↑)', 'Scroll down and tap “Add to Home Screen”', 'Tap Add — Turtle Ball is now an app on your home screen']];
   if (android && firefox) return ['ON ANDROID', ['Tap the ⋮ menu', 'Tap “Install” or “Add to Home screen”']];
-  if (android) return ['ON ANDROID', ['Tap the ⋮ menu (top right)', 'Tap “Install app” or “Add to Home screen”', 'Crab Ball shows up with your other apps']];
-  if (safariMac) return ['IN SAFARI ON MAC', ['Open the File menu', 'Choose “Add to Dock…”', 'Click Add — Crab Ball opens in its own window']];
+  if (android) return ['ON ANDROID', ['Tap the ⋮ menu (top right)', 'Tap “Install app” or “Add to Home screen”', 'Turtle Ball shows up with your other apps']];
+  if (safariMac) return ['IN SAFARI ON MAC', ['Open the File menu', 'Choose “Add to Dock…”', 'Click Add — Turtle Ball opens in its own window']];
   if (firefox) return ['IN FIREFOX', ['Firefox on computers can’t install web apps', 'Open this page in Chrome, Edge or Safari', 'Then choose Get the App again']];
-  return ['IN CHROME OR EDGE', ['Click the install icon at the right end of the address bar', 'or open the ⋮ menu → “Cast, save and share” → “Install page as app”', 'Crab Ball opens in its own window, even offline']];
+  return ['IN CHROME OR EDGE', ['Click the install icon at the right end of the address bar', 'or open the ⋮ menu → “Cast, save and share” → “Install page as app”', 'Turtle Ball opens in its own window, even offline']];
 }
 
 /* ---------------- Online helpers ---------------- */
@@ -209,8 +209,8 @@ function copyText(s) {
 }
 function shareInvite() {
   if (!net) return;
-  const url = joinUrl(net.code), text = `Join my Crab Ball game! Room code ${net.code}`;
-  if (canShare) { navigator.share({ title: 'Crab Ball', text, url }).catch(() => {}); return; }
+  const url = joinUrl(net.code), text = `Join my Turtle Ball game! Room code ${net.code}`;
+  if (canShare) { navigator.share({ title: 'Turtle Ball', text, url }).catch(() => {}); return; }
   copyText(url).then(ok => toast(ok ? 'Invite link copied — paste it to your friends!' : url));
 }
 function doJoin() {
@@ -256,7 +256,7 @@ const SCREENS = {
       h('div', { class: 'grid2' },
         h('div', { class: 'th' }, dot(0), 'LEFT TEAM'), h('div', { class: 'th' }, dot(1), 'RIGHT TEAM'),
         cell(0), cell(1), cell(2), cell(3)),
-      h('div', { class: 'note' }, '◀ ▶ to choose who plays each crab  ·  4 people can share one keyboard  ·  ' +
+      h('div', { class: 'note' }, '◀ ▶ to choose who plays each spot  ·  4 people can share one keyboard  ·  ' +
         (pads ? `${pads} gamepad${pads > 1 ? 's' : ''} connected` : 'gamepads work too')),
       opt('POINTS TO WIN', () => winScore, changePoints, { cls: 'compact' }),
       h('div', { class: 'row' }, btn('START', () => startLocal('4p'), { row: 1, cls: 'go', def: true }), btn('SET KEYS', () => openKeys('local4'), { row: 1 })),
@@ -353,7 +353,7 @@ const SCREENS = {
           return h('tr', null, h('td', null, `P${p + 1} KEYS`), h('td', null, keyName(m.left) + '  ' + keyName(m.right)), h('td', null, keyName(m.rotL) + '  ' + keyName(m.rotR)), h('td', null, keyName(m.jump))); }),
         h('tr', null, h('td', null, 'GAMEPAD'), h('td', null, 'stick / d-pad'), h('td', null, 'up/down · L R'), h('td', null, 'A')),
         h('tr', null, h('td', null, 'TOUCH'), h('td', null, 'joystick'), h('td', null, '↺ ↻'), h('td', null, 'JUMP'))),
-      h('p', { class: 'dim' }, 'ESC or the pause button pauses  ·  M mutes  ·  Online, every control on your device moves your crab')),
+      h('p', { class: 'dim' }, 'ESC or the pause button pauses  ·  M mutes  ·  Online, every control on your device moves your player')),
     h('div', { class: 'row' }, btn('SET KEYS', () => openKeys('controls'), { row: 1 }), btn('BACK', () => UI.show('main'), { row: 1, def: true })),
   ) },
 
@@ -362,7 +362,7 @@ const SCREENS = {
     return h('div', { class: 'panel wide' },
       h('div', { class: 'heading' }, 'GET THE APP'),
       h('div', { class: 'help' },
-        h('p', null, 'Crab Ball installs straight from this page — no app store needed. It gets its own icon, opens full screen, and works offline for local games.'),
+        h('p', null, 'Turtle Ball installs straight from this page — no app store needed. It gets its own icon, opens full screen, and works offline for local games.'),
         h('div', { class: 'sub' }, title),
         h('ol', null, steps.map(s => h('li', null, s)))),
       btn('BACK', () => UI.show('main'), { def: true }));

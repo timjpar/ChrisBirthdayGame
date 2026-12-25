@@ -1,6 +1,6 @@
-# Crab Ball 🦀🏐
+# Turtle Ball 🐢🏐
 
-Beach volleyball with crabs (or turtles). Live at **https://chrisbirthdaygame.vercel.app**
+Beach volleyball with turtles (or crabs). Live at **https://chrisbirthdaygame.vercel.app**
 
 - **1 player** vs CPU, **2 players** on one keyboard, **4 players** (2 v 2) with keyboards/gamepads/CPUs
 - **Online**: host a 2- or 4-player room and share the 4-letter code, link or QR code; friends join from any phone, tablet or computer

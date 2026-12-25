@@ -1,5 +1,5 @@
 "use strict";
-/* Crab Ball — online play.
+/* Turtle Ball — online play.
    Peer-to-peer over WebRTC using PeerJS (its free public server only introduces the players).
    The host runs the real game; guests send their button presses and draw the host's snapshots.
    A room code is 4 letters; the host's PeerJS id is PEER_PREFIX + code. */
