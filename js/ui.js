@@ -499,4 +499,20 @@ function boot() {
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
     navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-boot();
+
+/* ---------------- Entry code: asked once per device. It keeps casual visitors out; it isn't security, anyone can read it here. ---------------- */
+const SITE_CODE = '777';
+function enterSite() {
+  if (store.get('turtleball.code') === SITE_CODE) return boot();
+  const gate = document.getElementById('gate'), inp = document.getElementById('gatecode'), msg = document.getElementById('gatemsg');
+  gate.hidden = false; inp.focus();
+  inp.addEventListener('input', () => { msg.textContent = ''; });
+  gate.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!gate.isConnected) return;
+    if (inp.value.trim() !== SITE_CODE) { msg.textContent = 'Wrong code, try again'; inp.value = ''; inp.focus(); return; }
+    store.set('turtleball.code', SITE_CODE);
+    inp.blur(); gate.remove(); boot();
+  });
+}
+enterSite();

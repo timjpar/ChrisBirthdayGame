@@ -1,6 +1,6 @@
 /* Turtle Ball service worker: makes the installed app open (and local games work) without internet.
    Network first, so a new deploy shows up right away; the cache is only the offline fallback. */
-const CACHE = 'crabball-v5';
+const CACHE = 'crabball-v6';
 const SHELL = ['./', 'index.html', 'js/game.js', 'js/net.js', 'js/ui.js', 'vendor/peerjs.min.js', 'vendor/qrcode.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

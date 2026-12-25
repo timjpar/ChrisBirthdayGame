@@ -6,6 +6,7 @@ Beach volleyball with turtles (or crabs). Live at **https://chrisbirthdaygame.ve
 - **Online**: host a 2- or 4-player room and share the 4-letter code, link or QR code; friends join from any phone, tablet or computer
 - **Get the app**: installs from the page as an app (home screen / dock), works offline for local games
 - Touch controls on phones and tablets
+- **Entry code**: the site asks for a code once per device (`SITE_CODE` in `js/ui.js`). It only keeps casual visitors out; it isn't real security
 
 ## How it's built
 Plain HTML/JS, no build step — Vercel serves the files as they are.
