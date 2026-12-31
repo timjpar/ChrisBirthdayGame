@@ -145,17 +145,121 @@ function keyName(code, short) {
 function getPads() {
   try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); } catch (e) { return []; }
 }
-function padState(p) {
-  const o = { left:0, right:0, up:0, down:0, jump:0, dash:0, spike:0, rotL:0, rotR:0, a:0, back:0, start:0, select:0 };
-  if (!p) return o;
-  const a = p.axes, b = i => !!(p.buttons[i] && p.buttons[i].pressed);
-  o.left = a[0] < -0.4 || b(14); o.right = a[0] > 0.4 || b(15);
-  o.up = a[1] < -0.5 || b(12);   o.down = a[1] > 0.5 || b(13);
-  o.jump = b(0);                       // button 1 = jump
-  o.rotL = o.up || b(4);               // stick up / left shoulder = rotate one way
-  o.rotR = o.down || b(5);             // stick down / right shoulder = rotate the other way
-  o.a = b(0) || b(2); o.back = b(1); o.start = b(9); o.select = b(8);
+// Controllers: every action has a list of inputs, and any of them works. An input is a short text:
+//   b3 = button 3   a1- / a1+ = axis 1 pushed either way   h9u h9d h9l h9r = a D-pad that reports itself as one "hat" axis
+// Players can change them on the CONTROLLER screen; saved in this browser per controller model.
+const PAD_ACTS = KEY_ACTS.concat('pause');
+const PAD_DEFAULTS = {
+  left: ['a0-', 'b14', 'h9l'], right: ['a0+', 'b15', 'h9r'],
+  rotL: ['a1-', 'b12', 'h9u', 'b4'], rotR: ['a1+', 'b13', 'h9d', 'b5'],
+  jump: ['b0'], pause: ['b9'],
+};
+const PAD_TOKEN = /^(b\d+|a\d+[+-]|h\d+[udlr])$/;
+const copyPadMap = m => { const o = {}; for (const a of PAD_ACTS) o[a] = m[a].slice(); return o; };
+const PADMAPS = new Map();
+try {
+  const saved = JSON.parse(store.get('crabball.pads') || 'null') || {};
+  for (const id in saved) {
+    const m = copyPadMap(PAD_DEFAULTS);
+    for (const a of PAD_ACTS) {
+      const l = saved[id] && Array.isArray(saved[id][a]) ? saved[id][a].filter(t => typeof t === 'string' && PAD_TOKEN.test(t)) : [];
+      if (l.length) m[a] = l;
+    }
+    PADMAPS.set(id, m);
+  }
+} catch (e) {}
+function savePads() { store.set('crabball.pads', JSON.stringify(Object.fromEntries(PADMAPS))); }
+// Two controllers of the same model can have different controls: the second one is saved as "name#2".
+function padKey(p) {
+  const n = getPads().filter(q => q.id === p.id && q.index < p.index).length;
+  return n ? p.id + '#' + (n + 1) : p.id;
+}
+const padMap = p => PADMAPS.get(padKey(p)) || PADMAPS.get(p.id) || PAD_DEFAULTS;
+// Put an input on an action. If another action used it, that action loses it (or takes the old input when it has nothing else).
+function setPadInput(p, act, tok) {
+  const m = copyPadMap(padMap(p)), old = m[act];
+  for (const a of PAD_ACTS) if (a !== act && m[a].includes(tok)) {
+    m[a] = m[a].filter(t => t !== tok);
+    if (!m[a].length) m[a] = old.filter(t => t !== tok);
+  }
+  m[act] = [tok];
+  PADMAPS.set(padKey(p), m); savePads();
+}
+function resetPad(p) { PADMAPS.set(padKey(p), copyPadMap(PAD_DEFAULTS)); savePads(); }
+
+const isStdPad = p => p.mapping === 'standard';
+const hatSeen = new Set();                       // hats rest outside -1..1, which is how we spot them
+function isHat(p, i) {
+  if (isStdPad(p)) return false;
+  const k = p.id + '|' + i;
+  if (Math.abs(p.axes[i]) > 1.05) hatSeen.add(k);
+  return i === 9 || hatSeen.has(k);              // Chrome always puts the hat on axis 9
+}
+// A hat goes clockwise from up (-1) to up-left (1) in eight steps
+const HAT_DIRS = ['u', 'ur', 'r', 'dr', 'd', 'dl', 'l', 'ul'];
+function hatDir(v) {
+  const n = (v + 1) * 3.5, i = Math.round(n);
+  return i >= 0 && i < 8 && Math.abs(n - i) < 0.25 ? HAT_DIRS[i] : '';
+}
+function padOn(p, tok) {
+  const i = parseInt(tok.slice(1), 10), end = tok.slice(-1);
+  if (tok[0] === 'b') { const b = p.buttons[i]; return !!b && (b.pressed || b.value > 0.5); }
+  const v = p.axes[i];
+  if (v == null) return false;
+  if (tok[0] === 'h') return isHat(p, i) && hatDir(v).includes(end);
+  if (isHat(p, i)) return false;
+  const t = i === 0 ? 0.4 : 0.5;
+  return end === '-' ? v < -t : v > t;
+}
+const padAny = (p, toks) => toks.some(t => padOn(p, t));
+// Everything being pressed on a controller right now (used when setting controls)
+function padActive(p) {
+  const out = [];
+  p.buttons.forEach((b, i) => { if (padOn(p, 'b' + i)) out.push('b' + i); });
+  p.axes.forEach((v, i) => {
+    if (isHat(p, i)) { const d = hatDir(v); if (d.length === 1) out.push('h' + i + d); }
+    else if (Math.abs(v) > 0.6) out.push('a' + i + (v < 0 ? '-' : '+'));
+  });
+  return out;
+}
+function padPlay(p) {
+  const o = {}, m = padMap(p);
+  for (const a of KEY_ACTS) o[a] = padAny(p, m[a]);
   return o;
+}
+// Menus: a normal controller always uses stick / D-pad, A and B. On an unusual one the buttons can be anywhere,
+// so whatever the player set for the game works in menus too, and wins over our guess.
+function padMenu(p) {
+  const m = padMap(p), std = isStdPad(p), used = std ? [] : PAD_ACTS.flatMap(a => m[a]);
+  const on = (toks, act) => padAny(p, toks.filter(t => !used.includes(t))) || (!std && !!act && padAny(p, m[act]));
+  return {
+    left: on(['a0-', 'b14', 'h9l'], 'left'), right: on(['a0+', 'b15', 'h9r'], 'right'),
+    up: on(['a1-', 'b12', 'h9u'], 'rotL'), down: on(['a1+', 'b13', 'h9d'], 'rotR'),
+    a: on(['b0', 'b2'], 'jump'), back: on(['b1', 'b8']), start: padAny(p, m.pause),
+  };
+}
+function padInputName(p, tok) {
+  const i = parseInt(tok.slice(1), 10), end = tok.slice(-1);
+  if (tok[0] === 'h') return 'D-PAD ' + { u: '↑', d: '↓', l: '←', r: '→' }[end];
+  if (isStdPad(p)) {
+    if (tok[0] === 'a' && i < 4) return (i < 2 ? 'L' : 'R') + ' STICK ' + (i % 2 ? (end === '-' ? '↑' : '↓') : (end === '-' ? '←' : '→'));
+    const dpad = ['D-PAD ↑', 'D-PAD ↓', 'D-PAD ←', 'D-PAD →'];
+    const names = /054c|playstation|dualshock|dualsense|sony/i.test(p.id) ? ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'SHARE', 'OPTIONS', 'L3', 'R3', ...dpad, 'PS']
+      : /057e|nintendo|joy-?con|pro controller/i.test(p.id) ? ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '−', '+', 'L3', 'R3', ...dpad, 'HOME']
+      : ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'MENU', 'L3', 'R3', ...dpad, 'HOME'];
+    if (tok[0] === 'b' && names[i]) return names[i];
+  }
+  if (tok[0] === 'a') return i === 0 ? 'STICK ' + (end === '-' ? '←' : '→') : i === 1 ? 'STICK ' + (end === '-' ? '↑' : '↓') : 'AXIS ' + (i + 1) + ' ' + (end === '-' ? '−' : '+');
+  return 'BUTTON ' + (i + 1);
+}
+// Only the inputs this controller really has
+function padActName(p, act) {
+  const l = padMap(p)[act].filter(t => t[0] === 'b' ? p.buttons[parseInt(t.slice(1), 10)] : t[0] === 'h' ? isHat(p, parseInt(t.slice(1), 10)) && p.axes.length > parseInt(t.slice(1), 10) : p.axes.length > parseInt(t.slice(1), 10));
+  return l.map(t => padInputName(p, t)).join(' / ') || '—';
+}
+function padName(p) {
+  const s = p.id.replace(/\s*\((?:[^()]*(?:vendor|standard gamepad))[^()]*\)/ig, '').replace(/^[0-9a-f]{1,4}-[0-9a-f]{1,4}-/i, '').trim() || 'Controller';
+  return s.length > 34 ? s.slice(0, 33) + '…' : s;
 }
 // On-screen touch buttons write here (ui.js)
 const touchIn = { left:0, right:0, jump:0, dash:0, spike:0, rotL:0, rotR:0 };
@@ -167,7 +271,7 @@ function rawInput(dev) {
   if (dev.pads) {
     const pads = getPads();
     const list = dev.pads === 'all' ? pads : dev.pads.map(i => pads[i]).filter(Boolean);
-    for (const pd of list) { const s = padState(pd); for (const k in o) if (s[k]) o[k] = 1; }
+    for (const pd of list) { const s = padPlay(pd); for (const k in o) if (s[k]) o[k] = 1; }
   }
   if (dev.touch) for (const k in o) if (touchIn[k]) o[k] = 1;
   return o;
@@ -187,9 +291,9 @@ function menuInput() {
     back: false, start: false,
   };
   for (const p of getPads()) {
-    const s = padState(p);
+    const s = padMenu(p);
     r.up ||= s.up; r.down ||= s.down; r.left ||= s.left; r.right ||= s.right;
-    r.confirm ||= s.a; r.back ||= s.back || s.select; r.start ||= s.start;
+    r.confirm ||= s.a; r.back ||= s.back; r.start ||= s.start;
   }
   const out = {};
   for (const k in r) { r[k] = !!r[k]; out[k] = r[k]; out[k + 'P'] = r[k] && !prevM[k]; }

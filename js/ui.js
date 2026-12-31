@@ -106,6 +106,8 @@ const UI = {
   tick() {
     const m = menuInput();
     syncTouchVisibility();
+    if (this.cur === 'pads') padsTick();
+    if (capture && capture.pad) { padCaptureTick(); return; }
     if (!this.cur) {
       if ((m.escP || m.startP) && inGameState() && crabs.length) openPause();
       return;
@@ -122,7 +124,8 @@ const UI = {
         if (this.items[j] && this.items[j]._row === el._row) { SFX.menu(); this.setSel(j, true); }
       }
     }
-    if ((m.confirmP || m.startP) && el && el._act) { SFX.menu(); el._act(); }
+    const startP = m.startP && !(m.backP || m.upP || m.downP || m.leftP || m.rightP);   // pause may share a button with these
+    if ((m.confirmP || startP) && el && el._act) { SFX.menu(); el._act(); }
     else if ((m.escP || m.backP) && def.back) { SFX.menu(); def.back(this.arg); }
     else if (m.quitP && this.cur === 'pause' && !net) goMenu();
   },
@@ -146,7 +149,7 @@ let local4 = null;
 function local4Defaults() {
   const pads = getPads().length;
   if (isTouch && !pads) return ['touch', 'cpu', 'cpu', 'cpu'];
-  return ['kb0', 'kb1', pads >= 1 ? 'pad0' : 'kb2', pads >= 2 ? 'pad1' : 'kb3'];   // 4 people on one keyboard unless gamepads are plugged in
+  return ['kb0', 'kb1', pads >= 1 ? 'pad0' : 'kb2', pads >= 2 ? 'pad1' : 'kb3'];   // 4 people on one keyboard unless controllers are plugged in
 }
 function startLocal(kind) {
   netLeave();
@@ -222,16 +225,18 @@ function doJoin() {
 /* ---------------- Screens ---------------- */
 const keyLine = p => { const m = KEYMAP[p], n = c => keyName(c);
   return `P${p + 1}:  ${n(m.left)} / ${n(m.right)} move   ${n(m.rotL)} / ${n(m.rotR)} rotate   ${n(m.jump)} jump`; };
-const KEY_LABELS = { left: 'MOVE LEFT', right: 'MOVE RIGHT', rotL: 'ROTATE ↺', rotR: 'ROTATE ↻', jump: 'JUMP' };
+const KEY_LABELS = { left: 'MOVE LEFT', right: 'MOVE RIGHT', rotL: 'ROTATE ↺', rotR: 'ROTATE ↻', jump: 'JUMP', pause: 'PAUSE' };
 let keyP = 0, capture = null, keysBack = 'settings';
+let padSel = 0, padsBack = 'settings';
+function openPads(from) { padsBack = from; capture = null; UI.show('pads'); }
 function openKeys(from, p) { keysBack = from; if (p != null) keyP = p; UI.show('keys'); }
 const dot = i => h('span', { class: 'dot', style: `background:${COLORS[i].body};border-color:${COLORS[i].dark}` });
 function footer() {
   if (isTouch) return h('div', { class: 'foot' }, h('div', null, 'Tap a mode to play  ·  PLAY ONLINE to play friends on their own phones'), h('div', { class: 'dim' }, 'Turn your sound on for the full beach experience'));
   return h('div', { class: 'foot' },
     h('div', { class: 'p1' }, keyLine(0)),
-    h('div', { class: 'p2' }, keyLine(1) + '      (gamepads & arcade sticks work too)'),
-    h('div', { class: 'dim' }, 'ENTER select  ·  ESC pause  ·  M mute  ·  change keys in SETTINGS → SET KEYS'));
+    h('div', { class: 'p2' }, keyLine(1) + '      (any controller works too)'),
+    h('div', { class: 'dim' }, 'ENTER select  ·  ESC pause  ·  M mute  ·  change controls in SETTINGS'));
 }
 const SCREENS = {
   main: { big: true, render: () => [
@@ -257,10 +262,10 @@ const SCREENS = {
         h('div', { class: 'th' }, dot(0), 'LEFT TEAM'), h('div', { class: 'th' }, dot(1), 'RIGHT TEAM'),
         cell(0), cell(1), cell(2), cell(3)),
       h('div', { class: 'note' }, '◀ ▶ to choose who plays each spot  ·  4 people can share one keyboard  ·  ' +
-        (pads ? `${pads} gamepad${pads > 1 ? 's' : ''} connected` : 'gamepads work too')),
+        (pads ? `${pads} controller${pads > 1 ? 's' : ''} connected` : 'controllers work too')),
       opt('POINTS TO WIN', () => winScore, changePoints, { cls: 'compact' }),
       h('div', { class: 'row' }, btn('START', () => startLocal('4p'), { row: 1, cls: 'go', def: true }), btn('SET KEYS', () => openKeys('local4'), { row: 1 })),
-      btn('BACK', () => UI.show('main'), { cls: 'compact' }));
+      h('div', { class: 'row' }, btn('CONTROLLER', () => openPads('local4'), { row: 2 }), btn('BACK', () => UI.show('main'), { row: 2 })));
   } },
 
   online: { back: () => UI.show('main'), render: () => h('div', { class: 'panel' },
@@ -324,8 +329,8 @@ const SCREENS = {
     opt('LOOK', () => SKINS[skin].name, d => setSkin((skin + d + SKINS.length) % SKINS.length)),
     opt('SOUND', () => muted ? 'OFF' : 'ON', () => setMuted(!muted)),
     canFullscreen && btn('FULLSCREEN', toggleFullscreen),
-    h('div', { class: 'row' }, btn('SET KEYS', () => openKeys('settings'), { row: 1 }), btn('HOW TO PLAY', () => UI.show('controls'), { row: 1 })),
-    btn('BACK', () => UI.show('main')),
+    h('div', { class: 'row' }, btn('SET KEYS', () => openKeys('settings'), { row: 1 }), btn('CONTROLLER', () => openPads('settings'), { row: 1 })),
+    h('div', { class: 'row' }, btn('HOW TO PLAY', () => UI.show('controls'), { row: 2 }), btn('BACK', () => UI.show('main'), { row: 2 })),
   ) },
 
   keys: { back: () => { capture = null; UI.show(keysBack); }, render: () => {
@@ -343,6 +348,31 @@ const SCREENS = {
         btn('DONE', () => { capture = null; UI.show(keysBack); }, { row: 1, cls: 'go' })));
   } },
 
+  pads: { back: () => { capture = null; UI.show(padsBack); }, render: () => {
+    const pads = getPads(), done = () => { capture = null; UI.show(padsBack); };
+    if (!pads.length) return h('div', { class: 'panel' },
+      h('div', { class: 'heading' }, 'SET CONTROLLER'),
+      h('div', { class: 'msgtext' }, 'Plug in or pair a controller, then press any button on it'),
+      h('div', { class: 'note' }, 'Xbox, PlayStation, Nintendo, USB pads and arcade sticks all work'),
+      btn('BACK', done, { def: true }));
+    padSel = Math.min(padSel, pads.length - 1);
+    const p = pads[padSel];
+    return h('div', { class: 'panel' },
+      h('div', { class: 'heading' }, 'SET CONTROLLER'),
+      opt('CONTROLLER', () => padSel + 1 + ' of ' + pads.length, d => { capture = null; padSel = (padSel + d + pads.length) % pads.length; }, { cls: 'compact', key: 'player' }),
+      h('div', { class: 'note' }, padName(p)),
+      PAD_ACTS.map((a, i) => {
+        const waiting = capture && capture.pad && capture.a === a;
+        return btn(h('span', { class: 'krow' }, h('span', { class: 'kact' }, KEY_LABELS[a]),
+          h('span', { class: 'kkey' + (waiting ? ' wait' : ''), 'data-act': a }, waiting ? 'PRESS A BUTTON…' : padActName(p, a))),
+          () => { capture = { pad: padKey(p), a, held: padActive(p), tok: null, n: 0, until: performance.now() + 8000 }; UI.render(true); },
+          { cls: 'compact keybtn padbtn', key: 'k' + a, def: i === 0 && !capture });
+      }),
+      h('div', { class: 'note' }, 'Pick a row, then press a button or push a stick  ·  Boxes light up when you use them'),
+      h('div', { class: 'row' }, btn('RESET', () => { capture = null; resetPad(p); toast('Controller is back to normal'); UI.render(true); }, { row: 1 }),
+        btn('DONE', done, { row: 1, cls: 'go' })));
+  } },
+
   controls: { back: () => UI.show('main'), render: () => h('div', { class: 'panel wide' },
     h('div', { class: 'heading' }, 'HOW TO PLAY'),
     h('div', { class: 'help' },
@@ -351,10 +381,10 @@ const SCREENS = {
         h('tr', null, h('th'), h('th', null, 'MOVE'), h('th', null, 'ROTATE'), h('th', null, 'JUMP')),
         [0, 1, 2, 3].map(p => { const m = KEYMAP[p];
           return h('tr', null, h('td', null, `P${p + 1} KEYS`), h('td', null, keyName(m.left) + '  ' + keyName(m.right)), h('td', null, keyName(m.rotL) + '  ' + keyName(m.rotR)), h('td', null, keyName(m.jump))); }),
-        h('tr', null, h('td', null, 'GAMEPAD'), h('td', null, 'stick / d-pad'), h('td', null, 'up/down · L R'), h('td', null, 'A')),
+        h('tr', null, h('td', null, 'CONTROLLER'), h('td', null, 'stick / d-pad'), h('td', null, 'up/down · L R'), h('td', null, 'A')),
         h('tr', null, h('td', null, 'TOUCH'), h('td', null, 'joystick'), h('td', null, '↺ ↻'), h('td', null, 'JUMP'))),
       h('p', { class: 'dim' }, 'ESC or the pause button pauses  ·  M mutes  ·  Online, every control on your device moves your player')),
-    h('div', { class: 'row' }, btn('SET KEYS', () => openKeys('controls'), { row: 1 }), btn('BACK', () => UI.show('main'), { row: 1, def: true })),
+    h('div', { class: 'row', style: 'width:620px' }, btn('SET KEYS', () => openKeys('controls'), { row: 1 }), btn('CONTROLLER', () => openPads('controls'), { row: 1 }), btn('BACK', () => UI.show('main'), { row: 1, def: true })),
   ) },
 
   install: { back: () => UI.show('main'), render: () => {
@@ -391,14 +421,37 @@ const SCREENS = {
 // Runs before the game's own key handling, so the key you press is only used to set the control.
 addEventListener('keydown', e => {
   if (!capture) return;
-  if (UI.cur !== 'keys') { capture = null; return; }
+  if (UI.cur !== (capture.pad ? 'pads' : 'keys')) { capture = null; return; }
   e.preventDefault(); e.stopImmediatePropagation();
   if (e.repeat) return;
   if (e.code === 'Escape') { capture = null; SFX.menu(); UI.render(true); return; }
+  if (capture.pad) return;
   if (KEY_RESERVED.includes(e.code) || !e.code) { toast(`${keyName(e.code)} can’t be used — pick another key`); return; }
   setKey(capture.p, capture.a, e.code);
   capture = null; SFX.point(); UI.render(true);
 }, true);
+
+/* ---------------- Controller capture (SET CONTROLLER) ---------------- */
+function padCaptureTick() {
+  const p = getPads().find(q => padKey(q) === capture.pad);
+  if (UI.cur !== 'pads') { capture = null; return; }
+  if (!p || performance.now() > capture.until) { capture = null; UI.render(true); return; }
+  const now = padActive(p);
+  capture.held = capture.held.filter(t => now.includes(t));      // ignore what was already down (or resting there) until it is let go
+  const tok = now.find(t => !capture.held.includes(t)) || null;
+  capture.n = tok && tok === capture.tok ? capture.n + 1 : 0;
+  capture.tok = tok;
+  // Axes must hold still a moment: some triggers sweep through the other direction on their way
+  if (!tok || (tok[0] !== 'b' && capture.n < 8)) return;
+  setPadInput(p, capture.a, tok);
+  capture = null; SFX.point(); UI.render(true);
+}
+function padsTick() {
+  const p = getPads()[padSel]; if (!p) return;
+  const m = padMap(p);
+  for (const el of uiRoot.querySelectorAll('.kkey[data-act]')) el.classList.toggle('live', !capture && padAny(p, m[el.dataset.act]));
+}
+function padsChanged() { if (UI.cur === 'local4' || UI.cur === 'pads') UI.render(true); }
 
 /* ---------------- Touch controls ---------------- */
 const touchEl = document.getElementById('touch'), joyEl = document.getElementById('joy'), knobEl = document.getElementById('knob'), pauseBtn = document.getElementById('pausebtn');
@@ -491,7 +544,8 @@ function boot() {
   addEventListener('resize', fit);
   addEventListener('orientationchange', () => setTimeout(fit, 250));
   if (window.visualViewport) visualViewport.addEventListener('resize', fit);
-  addEventListener('gamepadconnected', () => { toast('Gamepad connected'); if (UI.cur === 'local4') UI.render(true); });
+  addEventListener('gamepadconnected', e => { toast(padName(e.gamepad) + ' connected'); padsChanged(); });
+  addEventListener('gamepaddisconnected', e => { toast(padName(e.gamepad) + ' disconnected'); padsChanged(); });
   const jc = cleanCode(new URLSearchParams(location.search).get('join') || '');
   if (jc.length === 4) { pendingCode = jc; UI.show('online'); }
   else UI.show('main');

@@ -2,7 +2,8 @@
 
 Beach volleyball with turtles (or crabs). Live at **https://chrisbirthdaygame.vercel.app**
 
-- **1 player** vs CPU, **2 players** on one keyboard, **4 players** (2 v 2) with keyboards/gamepads/CPUs
+- **1 player** vs CPU, **2 players** on one keyboard, **4 players** (2 v 2) with keyboards/controllers/CPUs
+- **Any controller** the browser can see (Xbox, PlayStation, Nintendo, USB pads, arcade sticks), with custom buttons in Settings → Controller
 - **Online**: host a 2- or 4-player room and share the 4-letter code, link or QR code; friends join from any phone, tablet or computer
 - **Get the app**: installs from the page as an app (home screen / dock), works offline for local games
 - Touch controls on phones and tablets
