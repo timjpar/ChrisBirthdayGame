@@ -88,24 +88,25 @@ function saveMyName() {
 const otherOf = l => l.users.find(x => x !== acct.user.uid);
 function watchLinks(u) {
   const { F, db } = acct.fb;
-  acct.offLinks = F.onSnapshot(F.query(F.collection(db, 'links'), F.where('users', 'array-contains', u.uid)), s => {
+  acct.offLinks = F.onSnapshot(F.query(F.collection(db, 'links'), F.where('users', 'array-contains', u.uid)), { includeMetadataChanges: true }, s => {
     const before = new Set(acct.links.filter(l => !l.ok && l.by !== u.uid).map(l => l.id)), first = acct.links.first;
-    acct.links = s.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    acct.links = s.docs.map(d => Object.assign({ id: d.id, saving: d.metadata.hasPendingWrites }, d.data()));
     acct.links.first = false;
     const fresh = acct.links.filter(l => !l.ok && l.by !== u.uid && !before.has(l.id));
     if (fresh.length && !(UI.cur === 'friends')) { toast(first === false ? 'New friend request!' : `You have ${fresh.length} friend request${fresh.length > 1 ? 's' : ''}`); }
-    const want = new Set();
-    for (const l of acct.links) {
-      const o = otherOf(l);
-      if (!acct.names.has(o)) { acct.names.set(o, ''); fetchName(o); }
-      if (l.ok) want.add(o);
-    }
-    for (const [o, off] of acct.subs) if (!want.has(o)) { off(); acct.subs.delete(o); acct.pres.delete(o); }
-    for (const o of want) if (!acct.subs.has(o)) acct.subs.set(o, F.onSnapshot(F.doc(db, 'presence', o), p => {
-      acct.pres.set(o, p.exists() ? p.data({ serverTimestamps: 'estimate' }) : null); accountChanged();
-    }, () => { acct.subs.delete(o); acct.pres.delete(o); accountChanged(); }));
+    for (const l of acct.links) { const o = otherOf(l); if (!acct.names.has(o)) { acct.names.set(o, ''); fetchName(o); } }
+    watchPresence();
     accountChanged();
   }, e => { console.warn('Friends list failed', e); acct.failed = true; accountChanged(); });
+}
+// Follow the online status of every accepted friend. A friendship still being saved has to wait: the server would say no.
+function watchPresence() {
+  if (!acct.me) return;
+  const { F, db } = acct.fb, want = new Set(acct.links.filter(l => l.ok && !l.saving).map(otherOf));
+  for (const [o, off] of acct.subs) if (!want.has(o)) { off(); acct.subs.delete(o); acct.pres.delete(o); }
+  for (const o of want) if (!acct.subs.has(o)) acct.subs.set(o, F.onSnapshot(F.doc(db, 'presence', o), p => {
+    acct.pres.set(o, p.exists() ? p.data({ serverTimestamps: 'estimate' }) : null); accountChanged();
+  }, () => { acct.subs.delete(o); acct.pres.delete(o); accountChanged(); }));   // tried again by the timer below
 }
 function fetchName(o) {
   const { F, db } = acct.fb;
@@ -148,7 +149,7 @@ function presenceTick() {
   const { F, db } = acct.fb;
   F.setDoc(F.doc(db, 'presence', acct.user.uid), { seen: F.serverTimestamp(), room }).catch(e => console.warn('Status not saved', e));
 }
-if (accountsOn) { setInterval(presenceTick, 3000); setInterval(() => accountChanged(), 20000); }
+if (accountsOn) { setInterval(presenceTick, 3000); setInterval(() => { watchPresence(); accountChanged(); }, 20000); }
 
 /* ---------------- Screen ---------------- */
 function friendRows() {
