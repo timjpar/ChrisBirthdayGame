@@ -17,6 +17,8 @@ Plain HTML/JS, no build step — Vercel serves the files as they are.
 | `index.html` | page, styles, touch-control markup |
 | `js/game.js` | physics, CPU players, drawing, main loop |
 | `js/net.js` | online play: peer-to-peer over WebRTC via [PeerJS](https://peerjs.com); the host runs the game, guests send inputs and draw snapshots |
+| `js/account.js`, `js/config.js` | Google login and friends (Firebase); hidden until `config.js` is filled in |
+| `firestore.rules` | who may read and write what in the friends database; paste into Firebase → Firestore → Rules |
 | `js/ui.js` | menus, lobby, touch controls, install button |
 | `sw.js`, `manifest.webmanifest`, `icons/` | installable app (PWA) |
 | `vendor/` | PeerJS 1.5.5 and qrcode-generator 2.0.4 |

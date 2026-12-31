@@ -7,8 +7,8 @@
 <meta name="description" content="Beach volleyball with turtles! 1–4 players on one screen, or play friends online with a room code.">
 <meta name="theme-color" content="#36aef0">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/turtle-192.png">
+<link rel="apple-touch-icon" href="icons/turtle-touch.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -63,6 +63,16 @@
   .btn.sel .kkey.live { background: #7be07a; }
   .btn.padbtn { width: 560px; }
   .padbtn .kkey { font-size: 16px; line-height: 24px; }
+  .btn.google:not(.sel) { background: #fff; }
+  .friends .row { width: 760px; }
+  .friends .row > .btn { flex: 1; }
+  .flist { width: 760px; height: 236px; overflow-y: auto; touch-action: pan-y; margin: 6px 0; padding: 4px 8px; border-radius: 16px; background: rgba(0,0,0,.18); }
+  .frow { display: flex; align-items: center; gap: 10px; height: 46px; font: 900 20px var(--font); color: #fff; }
+  .frow .on { width: 14px; height: 14px; border-radius: 50%; background: #8a9aa8; flex-shrink: 0; }
+  .frow .on.yes { background: #7be07a; }
+  .frow .nm { width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .frow .fs { flex: 1; font-size: 15px; opacity: .85; }
+  .btn.fbtn { width: 120px; height: 36px; font-size: 16px; margin: 0; border-width: 3px; }
   @keyframes blink { 50% { opacity: .55; } }
   .row > .btn { flex: 1; width: auto; min-width: 0; }
   .row > .field { flex: 1.7; width: auto; }
@@ -211,6 +221,8 @@
 <script src="vendor/qrcode.js"></script>
 <script src="js/game.js"></script>
 <script src="js/net.js"></script>
+<script src="js/config.js"></script>
+<script src="js/account.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

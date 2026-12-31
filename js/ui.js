@@ -95,6 +95,7 @@ const UI = {
     this.items.forEach((el, i) => el.classList.toggle('sel', i === this.sel));
     if (!fromKeys) return;
     const el = this.items[this.sel];
+    if (el && el.closest('.flist')) el.scrollIntoView({ block: 'nearest' });
     if (el && el._input && !isTouch) el._input.focus({ preventScroll: true });
     else if (typing()) document.activeElement.blur();
   },
@@ -244,7 +245,9 @@ const SCREENS = {
       btn('1 PLAYER  vs  CPU', () => startLocal('1p'), { def: true }),
       btn('2 PLAYERS', () => startLocal('2p')),
       btn('4 PLAYERS  ·  2 v 2', () => { if (!local4) local4 = local4Defaults(); UI.show('local4'); }),
-      btn('PLAY ONLINE', () => UI.show('online'), { cls: 'online' }),
+      accountsOn ? h('div', { class: 'row' }, btn('PLAY ONLINE', () => UI.show('online'), { cls: 'online', row: 2 }),
+        btn('FRIENDS' + (askCount() ? ' (' + askCount() + ')' : ''), () => UI.show('friends'), { cls: 'online', row: 2, key: 'friends' }))
+        : btn('PLAY ONLINE', () => UI.show('online'), { cls: 'online' }),
       h('div', { class: 'row' },
         btn('SETTINGS', () => UI.show('settings'), { row: 1 }),
         isStandalone() ? btn('CONTROLS', () => UI.show('controls'), { row: 1 }) : btn('GET THE APP', getApp, { row: 1, cls: 'app' }))),
@@ -267,6 +270,8 @@ const SCREENS = {
       h('div', { class: 'row' }, btn('START', () => startLocal('4p'), { row: 1, cls: 'go', def: true }), btn('SET KEYS', () => openKeys('local4'), { row: 1 })),
       h('div', { class: 'row' }, btn('CONTROLLER', () => openPads('local4'), { row: 2 }), btn('BACK', () => UI.show('main'), { row: 2 })));
   } },
+
+  friends: friendsScreen,
 
   online: { back: () => UI.show('main'), render: () => h('div', { class: 'panel' },
     h('div', { class: 'heading' }, 'PLAY ONLINE'),
@@ -546,8 +551,12 @@ function boot() {
   if (window.visualViewport) visualViewport.addEventListener('resize', fit);
   addEventListener('gamepadconnected', e => { toast(padName(e.gamepad) + ' connected'); padsChanged(); });
   addEventListener('gamepaddisconnected', e => { toast(padName(e.gamepad) + ' disconnected'); padsChanged(); });
-  const jc = cleanCode(new URLSearchParams(location.search).get('join') || '');
+  loadAccounts();
+  const q = new URLSearchParams(location.search);
+  friendCode = accountsOn ? cleanFriendCode(q.get('friend')) : '';
+  const jc = cleanCode(q.get('join') || '');
   if (jc.length === 4) { pendingCode = jc; UI.show('online'); }
+  else if (friendCode.length === 6) { history.replaceState(null, '', location.pathname); UI.show('friends'); }
   else UI.show('main');
   requestAnimationFrame(loop);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))

@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me() { return request.auth.uid; }
+    function signedIn() { return request.auth != null; }
+    function linkId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function goodName(n) { return n is string && n.size() <= 20; }
+
+    // A player's game name and friend code. Never listed, only fetched by id.
+    match /users/{uid} {
+      allow get: if signedIn();
+      allow create: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'code']) && goodName(request.resource.data.name)
+        && getAfter(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == uid;
+      allow update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'code']) && goodName(request.resource.data.name)
+        && request.resource.data.code == resource.data.code;
+    }
+
+    // Friend code -> player. You have to know the code; codes can't be listed or changed.
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && code.matches('^[A-Z]{6}$')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me()
+        && getAfter(/databases/$(database)/documents/users/$(me())).data.code == code;
+    }
+
+    // One document per pair. ok:false = waiting for the other player to accept.
+    match /links/{id} {
+      allow read: if signedIn() && me() in resource.data.users;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['users', 'by', 'ok'])
+        && request.resource.data.users is list && request.resource.data.users.size() == 2
+        && request.resource.data.users[0] < request.resource.data.users[1]
+        && id == request.resource.data.users[0] + '_' + request.resource.data.users[1]
+        && me() in request.resource.data.users
+        && request.resource.data.by == me() && request.resource.data.ok == false
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.users[0]))
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.users[1]));
+      allow update: if signedIn() && me() in resource.data.users && resource.data.by != me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok']) && request.resource.data.ok == true;
+      allow delete: if signedIn() && me() in resource.data.users;
+    }
+
+    // Who is online and which room they host. Only accepted friends can see it.
+    match /presence/{uid} {
+      allow get: if signedIn() && (me() == uid
+        || get(/databases/$(database)/documents/links/$(linkId(me(), uid))).data.ok == true);
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['seen', 'room']) && request.resource.data.seen == request.time
+        && request.resource.data.room is string && request.resource.data.room.size() <= 4;
+      allow delete: if signedIn() && me() == uid;
+    }
+  }
+}
